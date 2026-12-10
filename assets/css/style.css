@@ -657,6 +657,22 @@ main { flex: 1; }
 .ev3-previous { grid-area: previous; }
 .ev3-future   { grid-area: future; }
 
+/* Fewer than 3 cards: drop the fixed slots so nothing sits off to one side.
+   1 card is centered on its own; 2 cards sit side by side at equal size. */
+.ev3-grid.ev3-count-1,
+.ev3-grid.ev3-count-2 { grid-template-areas: none; }
+.ev3-grid.ev3-count-1 > .ev3-card,
+.ev3-grid.ev3-count-2 > .ev3-card { grid-area: auto; }
+.ev3-grid.ev3-count-1 { grid-template-columns: minmax(0, 520px); justify-content: center; }
+.ev3-grid.ev3-count-2 { grid-template-columns: 1fr 1fr; }
+.ev3-grid.ev3-count-1 .ev3-media,
+.ev3-grid.ev3-count-2 .ev3-media { aspect-ratio: 4 / 2.3; }
+.ev3-grid.ev3-count-1 .ev3-name,
+.ev3-grid.ev3-count-2 .ev3-name { font-size: 15.5px; }
+@media (max-width: 800px) {
+  .ev3-grid.ev3-count-2 { grid-template-columns: 1fr; }
+}
+
 .ev3-card {
   background: #fff;
   border-radius: var(--radius-lg);

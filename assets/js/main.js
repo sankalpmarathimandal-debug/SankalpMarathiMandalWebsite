@@ -364,6 +364,14 @@ function featuredType(t) {
   return FEATURED_TYPE_ALIASES[(t || '').trim().toLowerCase().replace(/\s+/g, ' ')] || null;
 }
 
+/* Tag the grid with how many cards it holds so the CSS can lay out 1 or 2
+   cards centered and evenly sized instead of leaving empty grid slots. */
+function setEv3Count(grid) {
+  const n = grid.querySelectorAll('.ev3-card').length;
+  grid.classList.remove('ev3-count-1', 'ev3-count-2', 'ev3-count-3');
+  if (n >= 1 && n <= 3) grid.classList.add('ev3-count-' + n);
+}
+
 function loadEvents() {
   const grid = document.getElementById('events-grid');
   if (!grid) return;
@@ -391,6 +399,7 @@ function loadEvents() {
           el.addEventListener('keydown', function(ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openModal(e, this); } });
           grid.appendChild(el);
         });
+      setEv3Count(grid);
     },
     () => { grid.innerHTML = '<p style="text-align:center;color:var(--apple-gray);grid-column:1/-1;">Events could not be loaded right now.</p>'; }
   );
@@ -462,6 +471,7 @@ function renderShalaEvents() {
         el.addEventListener('keydown', function(ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openModal(e, this); } });
         grid.appendChild(el);
       });
+      setEv3Count(grid);
     },
     () => { section.style.display = 'none'; }
   );
