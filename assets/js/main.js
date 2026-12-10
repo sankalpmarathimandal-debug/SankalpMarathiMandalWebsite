@@ -185,7 +185,11 @@ function initBackToTop() {
    ===================================================== */
 function viewFullSize(imageUrl) { window.open(imageUrl, '_blank'); }
 
-function badgeText(t) {
+function badgeText(t, label) {
+  // Show the sheet's own wording (e.g. "Coming soon") when it isn't one of
+  // the internal keywords, so the badge says what the admin typed.
+  const l = (label || '').trim();
+  if (l && !['previous', 'current', 'future'].includes(l.toLowerCase())) return l;
   return t === 'previous' ? 'Previous' : t === 'current' ? 'Upcoming' : 'Future';
 }
 
@@ -336,7 +340,7 @@ function ev3CardHtml(e, t, cssClass) {
         ${e.ImageURL ? `<img src="${e.ImageURL}" alt="${escapeHtml(e.Name)} event image" loading="lazy">` : ''}
         <div class="ev3-footer">
           <span class="ev3-footer-date">${escapeHtml(e.Month)} ${escapeHtml(e.Date || '')}${e.Date ? ',' : ''} ${escapeHtml(e.Year)}</span>
-          <span class="event-badge badge-${t}">${badgeText(t)}</span>
+          <span class="event-badge badge-${t}">${escapeHtml(badgeText(t, e.Type))}</span>
         </div>
       </div>
       <div class="ev3-body">
@@ -346,6 +350,18 @@ function ev3CardHtml(e, t, cssClass) {
         <p class="event-description">${escapeHtml(e.Summary || e.Description || '')}</p>
       </div>
     </article>`;
+}
+
+/* The admin panel's Type column is free text, so accept the badge labels
+   people naturally type (Past / Upcoming / Coming soon) in any case, not
+   just the internal previous/current/future keywords. */
+const FEATURED_TYPE_ALIASES = {
+  previous: 'previous', past: 'previous', prev: 'previous',
+  current: 'current', upcoming: 'current', now: 'current',
+  future: 'future', 'coming soon': 'future', soon: 'future', next: 'future'
+};
+function featuredType(t) {
+  return FEATURED_TYPE_ALIASES[(t || '').trim().toLowerCase().replace(/\s+/g, ' ')] || null;
 }
 
 function loadEvents() {
@@ -364,11 +380,12 @@ function loadEvents() {
       const order = { previous: 0, current: 1, future: 2 };
       const areaClass = { previous: 'ev3-previous', current: 'ev3-upcoming', future: 'ev3-future' };
       featured
-        .filter(e => order[e.Type] !== undefined)
-        .sort((a, b) => order[a.Type] - order[b.Type])
-        .forEach(e => {
+        .map(e => ({ e, t: featuredType(e.Type) }))
+        .filter(x => x.t)
+        .sort((a, b) => order[a.t] - order[b.t])
+        .forEach(({ e, t }) => {
           const card = document.createElement('div');
-          card.innerHTML = ev3CardHtml(e, e.Type, areaClass[e.Type]);
+          card.innerHTML = ev3CardHtml(e, t, areaClass[t]);
           const el = card.firstElementChild;
           el.addEventListener('click', function() { openModal(e, this); });
           el.addEventListener('keydown', function(ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openModal(e, this); } });

@@ -20,7 +20,7 @@
 // ---------------------------------------------------------------------------
 
 const XLSX_FILES = [
-  { path: "data/events.xlsx", label: "Events & Performances", desc: "One sheet: homepage event cards, Event Timeline page, and the homepage Book a Performance teaser. Set 'Event Type' to Event or Performance; Event rows also need a Type (previous/current/future) to appear as one of the 3 featured homepage cards — leave Type blank for timeline-only events. Marathi Shala events are managed separately in Shala Events below." },
+  { path: "data/events.xlsx", label: "Events & Performances", desc: "One sheet: homepage event cards, Event Timeline page, and the homepage Book a Performance teaser. Set 'Event Type' to Event or Performance; Event rows also need a Type (Past, Upcoming or Coming soon — previous/current/future also work; the badge shows what you type) to appear as one of the 3 featured homepage cards — leave Type blank for timeline-only events. Marathi Shala events are managed separately in Shala Events below." },
   { path: "data/testimonials.xlsx", label: "Testimonials", desc: "Homepage “Community Voices”" },
   { path: "data/sponsors.xlsx", label: "Presenting Sponsors", desc: "Homepage sponsor cards. To add a headshot photo: upload it under 'Sponsor Photos' below, then paste its path into AvatarURL (e.g. assets/images/partners/radhika.jpg) — leave blank for a generic icon. Columns: Active (Yes/No), DisplayOrder, Tier (e.g. Gold Partner — shown as a badge), Name, Role, AvatarURL (headshot, shown in the circle), AccentColor (hex, drives that card's colors), Icon (small Font Awesome solid icon name shown next to the name, e.g. chart-line or house-chimney), LogoURL (business logo image shown in the middle badge — also uploaded via 'Sponsor Photos'), BusinessName, Tagline, Category, Description, Tags (comma-separated), Website, Phone, Email, SocialLabel, SocialURL, CTAText, CTALink." },
   { path: "data/team.xlsx", label: "Team", desc: "Our Team page" },
@@ -2156,6 +2156,7 @@ function adminPage(role) {
         if (items.length) { badge.style.display = 'inline-block'; badge.textContent = items.length; }
         else { badge.style.display = 'none'; }
       }
+      clearStaleSubmittedStatus(items);
       if (!items.length) {
         list.innerHTML = '<p style="color:#999;font-size:13px;">Nothing pending right now.</p>';
         return;
@@ -2165,6 +2166,25 @@ function adminPage(role) {
     } catch (e) {
       list.innerHTML = '<p class="status err">' + e.message + '</p>';
     }
+  }
+
+  // A page card says "Submitted for review" after a save. Once nothing for
+  // that file (or upload folder) is left in the queue, i.e. it was published
+  // or rejected, clear the message so it doesn't look like it's still pending.
+  function clearStaleSubmittedStatus(items) {
+    const paths = [];
+    items.forEach(function(it) { [it.path, it.oldPath, it.newPath].forEach(function(p) { if (p) paths.push(p); }); });
+    document.querySelectorAll('.card[data-path], .card[data-folder]').forEach(function(card) {
+      if (card.closest('#page-pending')) return;
+      const target = card.dataset.path || card.dataset.folder;
+      const stillPending = paths.some(function(p) {
+        return card.dataset.path ? p === target : (p === target || p.indexOf(target.charAt(target.length - 1) === '/' ? target : target + '/') === 0);
+      });
+      if (stillPending) return;
+      card.querySelectorAll('.status').forEach(function(el) {
+        if (el.textContent.indexOf('Submitted for review') === 0) { el.textContent = ''; el.className = 'status'; }
+      });
+    });
   }
 
   function renderPendingCard(item) {
